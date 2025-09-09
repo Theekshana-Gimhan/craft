@@ -52,6 +52,13 @@ class Player {
         this.isSprinting = false;
         this.isSneaking = false;
         
+        // Physics properties
+        this.gravity = 0.8;
+        this.jumpPower = 15;
+        this.maxFallSpeed = 20;
+        this.friction = 0.8;
+        this.airResistance = 0.95;
+        
         // Tool and interaction properties
         this.currentTool = null;
         this.isBreaking = false;
@@ -142,6 +149,12 @@ class Player {
                 break;
             case 'shift':
                 this.isSneaking = true;
+                break;
+            case ' ': // Spacebar for jump
+                if (this.isGrounded) {
+                    this.jump();
+                }
+                event.preventDefault(); // Prevent page scroll
                 break;
             case 'c':
                 this.toggleCrafting();
@@ -261,7 +274,7 @@ class Player {
     }
 
     /**
-     * Handle player movement
+     * Handle player movement with physics
      */
     handleMovement() {
         let moveSpeed = this.speed;
@@ -272,30 +285,121 @@ class Player {
             moveSpeed = this.sneakSpeed;
         }
         
-        // Calculate movement
-        let dx = 0, dy = 0;
+        // Horizontal movement
+        let horizontalInput = 0;
+        if (this.keys['a'] || this.keys['arrowleft']) horizontalInput -= 1;
+        if (this.keys['d'] || this.keys['arrowright']) horizontalInput += 1;
         
-        if (this.keys['w'] || this.keys['arrowup']) dy -= moveSpeed;
-        if (this.keys['s'] || this.keys['arrowdown']) dy += moveSpeed;
-        if (this.keys['a'] || this.keys['arrowleft']) dx -= moveSpeed;
-        if (this.keys['d'] || this.keys['arrowright']) dx += moveSpeed;
+        // Apply horizontal movement
+        if (horizontalInput !== 0) {
+            this.velocity.x += horizontalInput * moveSpeed;
+        }
         
-        // Apply movement
-        if (dx !== 0 || dy !== 0) {
-            this.move(dx, dy);
+        // Apply friction when grounded, air resistance when airborne
+        if (this.isGrounded) {
+            this.velocity.x *= this.friction;
+        } else {
+            this.velocity.x *= this.airResistance;
+        }
+        
+        // Apply gravity
+        if (!this.isGrounded) {
+            this.velocity.y += this.gravity;
+            // Cap fall speed
+            if (this.velocity.y > this.maxFallSpeed) {
+                this.velocity.y = this.maxFallSpeed;
+            }
+        }
+        
+        // Apply physics movement
+        this.applyPhysics();
+    }
+
+    /**
+     * Apply physics movement and collision detection
+     */
+    applyPhysics() {
+        // Store old position
+        const oldX = this.position.x;
+        const oldY = this.position.y;
+        
+        // Apply horizontal movement
+        this.position.x += this.velocity.x;
+        
+        // Check horizontal collision (basic bounds)
+        if (this.position.x < 0) {
+            this.position.x = 0;
+            this.velocity.x = 0;
+        } else if (this.position.x > 99) {
+            this.position.x = 99;
+            this.velocity.x = 0;
+        }
+        
+        // Apply vertical movement
+        this.position.y += this.velocity.y;
+        
+        // Ground collision detection
+        this.checkGroundCollision();
+        
+        // Keep player in world bounds
+        if (this.position.y < 0) {
+            this.position.y = 0;
+            this.velocity.y = 0;
         }
     }
 
     /**
-     * Move player by delta amount
+     * Check collision with ground/terrain
+     */
+    checkGroundCollision() {
+        if (!window.world) return;
+        
+        const playerX = Math.floor(this.position.x);
+        const playerY = Math.floor(this.position.y);
+        
+        // Check the block below the player
+        const blockBelow = window.world.getBlockAt(playerX, playerY + 1);
+        
+        // If there's a solid block below and player is falling/on ground level
+        if (blockBelow && blockBelow !== 'air' && this.velocity.y >= 0) {
+            // Snap to ground level
+            this.position.y = Math.floor(this.position.y);
+            this.velocity.y = 0;
+            this.isGrounded = true;
+        } else {
+            this.isGrounded = false;
+        }
+        
+        // Check if player is inside a block (push them up)
+        const blockAtPlayer = window.world.getBlockAt(playerX, playerY);
+        if (blockAtPlayer && blockAtPlayer !== 'air') {
+            this.position.y = playerY - 1;
+            this.velocity.y = Math.max(0, this.velocity.y);
+        }
+    }
+
+    /**
+     * Make player jump
+     */
+    jump() {
+        if (this.isGrounded) {
+            this.velocity.y = -this.jumpPower;
+            this.isGrounded = false;
+            
+            // Play jump sound if available
+            if (this.soundLibrary) {
+                this.soundLibrary.playToolSound('jump');
+            }
+        }
+    }
+
+    /**
+     * Move player by delta amount (legacy method, now using physics)
      */
     move(dx, dy) {
-        this.position.x += dx;
-        this.position.y += dy;
-        
-        // Keep player in bounds (basic bounds checking)
-        this.position.x = Math.max(0, Math.min(this.position.x, 99));
-        this.position.y = Math.max(0, Math.min(this.position.y, 49));
+        // For backwards compatibility, convert to velocity
+        this.velocity.x += dx * 5; // Scale up for physics system
+        // Vertical movement is now handled by jump/gravity
     }
 
     /**
