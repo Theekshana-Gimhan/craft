@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CraftBrowser 2D - Minecraft-Style Game</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <canvas id="gameCanvas" width="1024" height="768"></canvas>
+    
+    <!-- Game UI Overlay -->
+    <div class="game-ui">
+        <!-- HUD Information -->
+        <div class="hud">
+            <div class="hud-line">
+                <span class="hud-label">Position:</span>
+                <span class="hud-value" id="playerPosition">0, 0</span>
+            </div>
+            <div class="hud-line">
+                <span class="hud-label">Biome:</span>
+                <span class="hud-value" id="currentBiome">Forest</span>
+            </div>
+            <div class="hud-line">
+                <span class="hud-label">Tool:</span>
+                <span class="hud-value" id="currentTool">None</span>
+            </div>
+        </div>
+        
+        
+        <!-- Inventory Bar -->
+        <div class="inventory-bar">
+            <div class="inventory-slot selected" data-slot="0">
+                <div class="item-icon">⛏️</div>
+                <div class="item-count">1</div>
+                <div class="durability-bar">
+                    <div class="durability-fill" style="width: 100%;"></div>
+                </div>
+            </div>
+            <div class="inventory-slot" data-slot="1">
+                <div class="item-icon">🪓</div>
+                <div class="item-count">1</div>
+                <div class="durability-bar">
+                    <div class="durability-fill" style="width: 100%;"></div>
+                </div>
+            </div>
+            <div class="inventory-slot" data-slot="2">
+                <div class="item-icon">🪝</div>
+                <div class="item-count">1</div>
+                <div class="durability-bar">
+                    <div class="durability-fill" style="width: 100%;"></div>
+                </div>
+            </div>
+            <div class="inventory-slot" data-slot="3"></div>
+            <div class="inventory-slot" data-slot="4"></div>
+            <div class="inventory-slot" data-slot="5"></div>
+            <div class="inventory-slot" data-slot="6"></div>
+            <div class="inventory-slot" data-slot="7"></div>
+        </div>
+        
+        <!-- Breaking Progress -->
+        <div class="break-progress" id="breakProgress">
+            <div class="break-progress-fill" id="breakProgressFill"></div>
+        </div>
+        
+        <!-- Notification System -->
+        <div class="notification" id="notification"></div>
+        
+    <!-- (Moved) On-screen audio controls and control-help removed; find them in the in-menu Settings/Controls -->
+    </div>
+    
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-text">Loading CraftBrowser 2D...</div>
+        <div class="loading-progress">
+            <div class="loading-progress-fill" id="loadingProgressFill"></div>
+        </div>
+    </div>
+    
+    <!-- Debug Info -->
+    <div class="debug-info" id="debugInfo">
+        <div>FPS: <span id="fps">60</span></div>
+        <div>Audio: <span id="audioStatus">Loading...</span></div>
+        <div>Sounds: <span id="soundCount">0</span></div>
+            <div>Zoom: <span id="zoomLevel">1.0x</span></div>
+            <div>Particles: <span id="particleCount">0 / 0</span></div>
+    </div>
+    
+    <!-- Audio System Scripts -->
+    <script src="engine/AudioManager.js"></script>
+    <script src="engine/SoundLibrary.js"></script>
+    
+    <!-- Asset Scripts -->
+    <script src="assets/textures/index.js"></script>
+    
+    <!-- Game System Scripts -->
+    <script src="game/blocks.js"></script>
+    <script src="game/world.js"></script>
+    <script src="game/player.js"></script>
+    <script src="engine/ParticleSystem.js"></script>
+    
+    <!-- Main Game Script -->
+    <script src="main.js"></script>
+
+    <!-- Zoom Control (simple) -->
+    <div class="zoom-control" style="position:fixed; left: 50%; transform: translateX(-50%); bottom: 110px; z-index:1000; background: rgba(0,0,0,0.5); padding:6px; border-radius:6px;">
+        <label style="color:#fff; margin-right:8px;">Zoom</label>
+        <input id="zoomSlider" type="range" min="0.4" max="2.0" step="0.1" value="1.0" style="vertical-align:middle;">
+    </div>
+    
+    <!-- UI Management Script -->
+    <script>
+        // Initialize UI management
+        document.addEventListener('DOMContentLoaded', function() {
+            // Audio controls moved into in-menu Settings panel.
+
+            // Ensure every inventory slot has the expected child structure
+            const ensureSlotSkeleton = (slot) => {
+                if (!slot.querySelector('.item-icon')) {
+                    const el = document.createElement('div');
+                    el.className = 'item-icon';
+                    el.style.display = 'none';
+                    slot.appendChild(el);
+                }
+                if (!slot.querySelector('.item-count')) {
+                    const el = document.createElement('div');
+                    el.className = 'item-count';
+                    el.style.display = 'none';
+                    slot.appendChild(el);
+                }
+                if (!slot.querySelector('.durability-bar')) {
+                    const bar = document.createElement('div');
+                    bar.className = 'durability-bar';
+                    const fill = document.createElement('div');
+                    fill.className = 'durability-fill';
+                    fill.style.width = '0%';
+                    bar.appendChild(fill);
+                    bar.style.display = 'none';
+                    slot.appendChild(bar);
+                }
+            };
+
+            // Normalize all inventory slots
+            document.querySelectorAll('.inventory-slot').forEach((slot) => ensureSlotSkeleton(slot));
+            
+            // Inventory slot selection
+            document.querySelectorAll('.inventory-slot').forEach((slot, index) => {
+                ensureSlotSkeleton(slot);
+                slot.addEventListener('click', function() {
+                    if (window.player) {
+                        window.player.selectInventorySlot(index);
+                        updateInventoryUI();
+                    }
+                });
+            });
+            
+            // Disable right-click context menu on canvas
+            document.getElementById('gameCanvas').addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+            });
+            
+            // Hide loading screen after a delay
+            setTimeout(() => {
+                const loadingScreen = document.getElementById('loadingScreen');
+                loadingScreen.classList.add('hidden');
+            }, 2000);
+        });
+        
+        // Update inventory UI
+        function updateInventoryUI() {
+            if (!window.player) return;
+            
+            document.querySelectorAll('.inventory-slot').forEach((slot, index) => {
+                // Guarantee child elements exist
+                const ensureChild = (selector, createFn) => {
+                    let el = slot.querySelector(selector);
+                    if (!el && createFn) {
+                        el = createFn();
+                        slot.appendChild(el);
+                    }
+                    return el;
+                };
+                const itemIcon = ensureChild('.item-icon', () => {
+                    const el = document.createElement('div');
+                    el.className = 'item-icon';
+                    return el;
+                });
+                const itemCount = ensureChild('.item-count', () => {
+                    const el = document.createElement('div');
+                    el.className = 'item-count';
+                    return el;
+                });
+                let durabilityBar = slot.querySelector('.durability-bar');
+                if (!durabilityBar) {
+                    durabilityBar = document.createElement('div');
+                    durabilityBar.className = 'durability-bar';
+                    const fill = document.createElement('div');
+                    fill.className = 'durability-fill';
+                    durabilityBar.appendChild(fill);
+                    slot.appendChild(durabilityBar);
+                }
+                const durabilityFill = durabilityBar.querySelector('.durability-fill');
+                const item = window.player.inventory[index];
+                
+                if (item) {
+                    // Set item icon
+                    const icons = {
+                        'wooden_pickaxe': '⛏️',
+                        'wooden_axe': '🪓',
+                        'wooden_shovel': '🪝',
+                        'stone': '🗿',
+                        'dirt': '🟫',
+                        'wood': '🪵',
+                        'grass': '🌱'
+                    };
+                    if (itemIcon) {
+                        itemIcon.textContent = icons[item.type] || '📦';
+                        itemIcon.style.display = 'block';
+                    }
+                    
+                    // Set count
+                    if (itemCount) {
+                        if (item.count > 1) {
+                            itemCount.textContent = item.count;
+                            itemCount.style.display = 'block';
+                        } else {
+                            itemCount.style.display = 'none';
+                        }
+                    }
+                    
+                    // Set durability
+                    if (durabilityFill) {
+                        if (item.durability !== undefined) {
+                            const durabilityPercent = Math.max(0, (item.durability / 100) * 100);
+                            durabilityFill.style.width = durabilityPercent + '%';
+                            durabilityBar.style.display = 'block';
+                        } else {
+                            durabilityBar.style.display = 'none';
+                        }
+                    }
+                } else {
+                    if (itemIcon) itemIcon.style.display = 'none';
+                    if (itemCount) itemCount.style.display = 'none';
+                    if (durabilityBar) durabilityBar.style.display = 'none';
+                }
+                
+                // Update selection
+                if (index === window.player.selectedSlot) {
+                    slot.classList.add('selected');
+                } else {
+                    slot.classList.remove('selected');
+                }
+            });
+        }
+        
+        // Show notification
+        function showNotification(message, duration = 3000) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, duration);
+        }
+        
+        // Update HUD
+        function updateHUD() {
+            if (!window.player || !window.world) return;
+            
+            // Update position
+            const pos = window.player.position;
+            document.getElementById('playerPosition').textContent = 
+                `${Math.floor(pos.x)}, ${Math.floor(pos.y)}`;
+            
+            // Update biome
+            const biome = window.world.currentBiome || 'Unknown';
+            document.getElementById('currentBiome').textContent = 
+                biome.charAt(0).toUpperCase() + biome.slice(1);
+            
+            // Update current tool
+            const currentItem = window.player.getCurrentItem();
+            const toolName = currentItem ? currentItem.type.replace('_', ' ') : 'Hands';
+            document.getElementById('currentTool').textContent = 
+                toolName.charAt(0).toUpperCase() + toolName.slice(1);
+        }
+        
+        // Game loop UI updates
+        setInterval(() => {
+            updateInventoryUI();
+            updateHUD();
+            const zoomEl = document.getElementById('zoomLevel');
+            if (zoomEl) zoomEl.textContent = (window.cameraScale || 1).toFixed(1) + 'x';
+            // Particle system telemetry
+            const pEl = document.getElementById('particleCount');
+            if (pEl && window.particleSystem) {
+                pEl.textContent = (window.particleSystem.active || 0) + ' / ' + (window.particleSystem.max || 0);
+            }
+        }, 100);
+        
+        // Make UI functions globally available
+        window.showNotification = showNotification;
+        window.updateInventoryUI = updateInventoryUI;
+        window.updateHUD = updateHUD;
+    </script>
+
+    <!-- In-game Menu Toggle -->
+    <button id="menuToggle" class="menu-toggle-btn">☰</button>
+
+    <!-- Menu Overlay -->
+    <div id="menuOverlay" class="menu-overlay">
+        <div class="menu-panel">
+            <h3>Game Menu</h3>
+            <div id="mainMenuButtons">
+                <button id="menuResume">Resume</button>
+                <button id="menuSettings">Settings</button>
+                <button id="menuControls">Controls</button>
+                <button id="menuQuit">Quit (Reload)</button>
+            </div>
+
+            <div id="settingsPanel" style="display:none; margin-top:10px;">
+                <h4 style="margin-top:0;">Settings</h4>
+                <label style="color:#ccc">Master Volume</label>
+                <input id="settingsMaster" type="range" min="0" max="100" value="100">
+                <label style="color:#ccc">SFX Volume</label>
+                <input id="settingsSFX" type="range" min="0" max="100" value="80">
+                <label style="color:#ccc">Ambient Volume</label>
+                <input id="settingsAmbient" type="range" min="0" max="100" value="40">
+                <button id="settingsBack">Back</button>
+            </div>
+
+            <div id="controlsPanel" style="display:none; margin-top:10px;">
+                <h4 style="margin-top:0;">Controls</h4>
+                <div id="bindingsList" style="max-height:240px; overflow:auto;"></div>
+                <button id="controlsBack">Back</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

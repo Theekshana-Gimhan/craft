@@ -1,0 +1,331 @@
+/* CraftBrowser 2D - Game Styles */
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #1a1a1a;
+    font-family: 'Courier New', monospace;
+    color: #ffffff;
+    overflow: hidden;
+}
+
+#gameCanvas {
+    display: block;
+    background-color: #87CEEB; /* Sky blue background */
+    cursor: crosshair;
+    image-rendering: pixelated; /* Crisp pixel art rendering */
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+}
+
+/* Game UI Overlay */
+.game-ui {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1000;
+}
+
+/* Inventory Bar */
+.inventory-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 2px;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 8px;
+    border-radius: 4px;
+    pointer-events: auto;
+}
+
+.inventory-slot {
+    width: 48px;
+    height: 48px;
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.inventory-slot:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+.inventory-slot.selected {
+    border-color: #ffff00;
+    background-color: rgba(255, 255, 0, 0.2);
+    box-shadow: 0 0 10px rgba(255, 255, 0, 0.5);
+}
+
+.inventory-slot .item-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 24px;
+    text-align: center;
+    line-height: 32px;
+}
+
+.inventory-slot .item-count {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    font-size: 10px;
+    background-color: rgba(0, 0, 0, 0.8);
+    padding: 1px 3px;
+    border-radius: 2px;
+    min-width: 12px;
+    text-align: center;
+}
+
+.inventory-slot .durability-bar {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    right: 2px;
+    height: 3px;
+    background-color: rgba(255, 0, 0, 0.3);
+    border-radius: 1px;
+}
+
+.inventory-slot .durability-fill {
+    height: 100%;
+    background-color: #00ff00;
+    border-radius: 1px;
+    transition: width 0.3s ease;
+}
+
+/* HUD Elements */
+.hud {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 14px;
+    min-width: 200px;
+}
+
+.hud-line {
+    margin: 2px 0;
+    display: flex;
+    justify-content: space-between;
+}
+
+.hud-label {
+    color: #cccccc;
+}
+
+.hud-value {
+    color: #ffffff;
+    font-weight: bold;
+}
+
+
+/* Breaking Progress Indicator */
+.break-progress {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 200px;
+    height: 20px;
+    background-color: rgba(0, 0, 0, 0.7);
+    border-radius: 10px;
+    overflow: hidden;
+    display: none;
+}
+
+.break-progress.active {
+    display: block;
+}
+
+.break-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00);
+    transition: width 0.1s ease;
+    border-radius: 10px;
+}
+
+/* Notifications */
+.notification {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: rgba(0, 0, 0, 0.9);
+    color: #ffffff;
+    padding: 15px 20px;
+    border-radius: 8px;
+    font-size: 16px;
+    border: 2px solid #00ff00;
+    box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    z-index: 2000;
+}
+
+.notification.show {
+    opacity: 1;
+}
+
+
+/* Loading Screen */
+.loading-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #1a1a1a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    transition: opacity 0.5s ease;
+}
+
+.loading-screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.loading-text {
+    font-size: 24px;
+    color: #ffffff;
+    margin-bottom: 20px;
+}
+
+.loading-progress {
+    width: 300px;
+    height: 20px;
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.loading-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00ff00, #ffff00);
+    transition: width 0.3s ease;
+    border-radius: 10px;
+}
+
+/* Debug Info */
+.debug-info {
+    position: fixed;
+    top: 50%;
+    left: 20px;
+    background-color: rgba(0, 0, 0, 0.7);
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 10px;
+    color: #cccccc;
+    font-family: monospace;
+    pointer-events: none;
+    display: none;
+}
+
+.debug-info.visible {
+    display: block;
+}
+
+/* In-game Menu */
+.menu-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10050;
+}
+
+.menu-panel {
+    background: #0f0f0f;
+    padding: 20px;
+    border-radius: 8px;
+    width: 320px;
+    box-shadow: 0 0 40px rgba(0,0,0,0.8);
+    pointer-events: auto;
+}
+    .binding-row button {
+        background: rgba(255,255,255,0.06);
+        color: #fff;
+        border: 1px solid rgba(255,255,255,0.04);
+        padding: 6px 8px;
+    }
+    .binding-row button:hover { opacity: 0.95; }
+
+.menu-panel h3 {
+    margin: 0 0 10px 0;
+    color: #fff;
+}
+
+.menu-panel button {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    margin: 8px 0;
+    background: #222;
+    color: #fff;
+    border: 1px solid #444;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.menu-toggle-btn {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.08);
+    z-index: 10060;
+    pointer-events: auto;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .inventory-bar {
+        bottom: 10px;
+        padding: 4px;
+        gap: 1px;
+    }
+    
+    .inventory-slot {
+        width: 40px;
+        height: 40px;
+    }
+    
+    .inventory-slot .item-icon {
+        width: 24px;
+        height: 24px;
+        font-size: 18px;
+        line-height: 24px;
+    }
+    
+    .hud {
+        font-size: 12px;
+        padding: 8px;
+    }
+}
